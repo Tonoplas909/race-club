@@ -30,8 +30,10 @@ En développement seulement : **F2** active le pilote automatique.
 ## Contenu
 
 - **3 voitures** : Berline Tourisme (traction), Coupé GT (propulsion) et Monoplace F (gros appui aérodynamique).
-- **3 circuits** : Anneau des Pins (1,8 km), Circuit de la Corniche (2,4 km), Grand Prix des Lacs (3,5 km), avec vibreurs, bacs à graviers, barrières, tribunes et panneaux de freinage.
+- **5 circuits**, chacun avec son décor : Autodrome des Pins (forêt, 4,8 km, très rapide), Circuit du Port (ville, 2,9 km, entre les murs), Grand Prix des Dunes (désert au couchant, 5,1 km), Col des Aiguilles (montagne, 2,7 km, technique), Riviera (bord de mer, 3,2 km). Vibreurs, bacs à graviers, barrières, tribunes et panneaux de freinage.
+- Les tracés sont dessinés comme des plans : des coins `[x, y, rayon]` reliés par des lignes droites (`src/core/track/circuits.ts`, `trace.ts`).
 - **Tour lancé** : le chrono démarre au premier passage de la ligne. Trois secteurs, écart en direct avec le meilleur tour, limites de piste (le tour est invalidé si la voiture quitte entièrement la piste et les vibreurs).
+- **Caméras** : poursuite, proche, cockpit, hélico et une caméra **personnalisée** (distance, hauteur, regard, champ de vision, souplesse, effet de vitesse), réglable en direct dans le menu pause ou dans les paramètres du menu principal.
 - **Fantôme** du meilleur tour et records sauvegardés par circuit et par voiture (dans le `localStorage` du navigateur).
 - **Aides réglables** : ABS, antipatinage, stabilité. Toutes activées, la conduite est accessible au clavier ; sans elles, roues qui bloquent, patinage et survirage.
 

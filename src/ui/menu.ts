@@ -7,6 +7,7 @@ import { formatTemps } from '../core/race/chrono';
 import { creerVoiture3D, type Voiture3D } from '../game/voiture3d';
 import { carteSvg } from '../game/carte';
 import { cleRecord, enregistrer, type Sauvegarde } from '../save';
+import { CAMERAS, panneauCamera } from './reglages-camera';
 import { createCarState } from '../core/physics/car';
 
 /**
@@ -40,6 +41,8 @@ export class Menu {
   private voiture: Voiture3D | null = null;
   private angle = 0.7;
   private actif = true;
+  /** volet de la caméra personnalisée ouvert (conservé quand le menu se redessine) */
+  private persoOuvert = false;
   private dernier = performance.now();
 
   constructor(
@@ -128,6 +131,7 @@ export class Menu {
             const rec = s.records[cleRecord(c.id, s.voiture)];
             return `<button class="carte-circuit ${c.id === s.circuit ? 'choisi' : ''}" data-circuit="${c.id}">
               <span class="plan" data-plan="${c.id}"></span>
+              <span class="lieu">${c.lieu}</span>
               <span class="nom">${c.nom}</span>
               <span class="infos">${(pisteDe(c.id).longueur / 1000).toFixed(2)} km · ${rec ? `record ${formatTemps(rec.temps)}` : 'pas de temps'}</span>
             </button>`;
@@ -147,11 +151,30 @@ export class Menu {
           ).map(([k, nom, aide]) => `<label class="interrupteur"><input type="checkbox" data-aide="${k}" ${s.aides[k] ? 'checked' : ''}><span class="bascule"></span><span><b>${nom}</b><small>${aide}</small></span></label>`).join('')}
         </div>
       </section>
+      <section class="menu-bloc">
+        <h2>Paramètres</h2>
+        <div class="parametres">
+          <div class="parametre">
+            <span class="libelle">Caméra au départ</span>
+            <div class="choix-cameras">
+              ${CAMERAS.map((nom, i) => `<button class="pastille ${i === s.camera % CAMERAS.length ? 'choisi' : ''}" data-camera="${i}">${nom}</button>`).join('')}
+            </div>
+          </div>
+          <label class="interrupteur"><input type="checkbox" data-son ${s.son ? 'checked' : ''}><span class="bascule"></span><span><b>Son</b><small>moteur, pneus et chocs</small></span></label>
+          <details class="perso" ${this.persoOuvert ? 'open' : ''}>
+            <summary>Régler la caméra personnalisée</summary>
+            <div data-reglages-camera></div>
+          </details>
+        </div>
+      </section>
       <div class="menu-action">
         <button class="en-piste" data-action="lancer">En piste <kbd>Entrée</kbd></button>
         <p class="touches">Flèches ou ZQSD · manette : gâchettes et stick · C caméra · R replacer · Échap pause</p>
       </div>
       <footer class="version">${__VERSION__}</footer>`;
+    r.querySelector('[data-reglages-camera]')!.appendChild(panneauCamera(s.cameraPerso, (fini) => { if (fini) enregistrer(s); }));
+    const perso = r.querySelector<HTMLDetailsElement>('details.perso')!;
+    perso.addEventListener('toggle', () => { this.persoOuvert = perso.open; });
     for (const plan of r.querySelectorAll<HTMLElement>('[data-plan]')) {
       plan.appendChild(carteSvg(pisteDe(plan.dataset.plan!), 22).svg);
     }
@@ -160,11 +183,13 @@ export class Menu {
       if (!b) return;
       if (b.dataset.voiture) { s.voiture = b.dataset.voiture as VoitureId; this.changer(); this.montrerVoiture(); }
       else if (b.dataset.circuit) { s.circuit = b.dataset.circuit; this.changer(); }
+      else if (b.dataset.camera) { s.camera = Number(b.dataset.camera); this.changer(); }
       else if (b.dataset.action === 'lancer') this.fermer(true);
     };
     r.onchange = (e) => {
       const i = e.target as HTMLInputElement;
       if (i.dataset.aide) { s.aides[i.dataset.aide as keyof Aides] = i.checked; enregistrer(s); }
+      if (i.dataset.son !== undefined) { s.son = i.checked; enregistrer(s); }
     };
     if (!this.voiture) this.montrerVoiture();
   }

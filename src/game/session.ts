@@ -12,6 +12,7 @@ import { Hud } from './hud';
 import type { Commandes } from '../input/commandes';
 import type { Son } from './son';
 import { cleRecord, enregistrer, type Record as RecordTour, type Sauvegarde } from '../save';
+import { CAMERAS, CAMERA_PERSO as PERSO, panneauCamera } from '../ui/reglages-camera';
 
 /**
  * Une séance d'essais libres : une voiture, un circuit, des tours chronométrés sans limite.
@@ -21,7 +22,6 @@ import { cleRecord, enregistrer, type Record as RecordTour, type Sauvegarde } fr
 const DT = 1 / 120;
 /** fréquence d'enregistrement du fantôme (images par seconde) */
 const FPS_FANTOME = 20;
-const CAMERAS = ['Poursuite', 'Proche', 'Cockpit', 'Hélico'];
 
 
 export class Session {
@@ -73,7 +73,7 @@ export class Session {
     this.fantome3d = creerVoiture3D(params, { fantome: true });
     this.fantome3d.groupe.visible = false;
     this.monde.scene.add(this.voiture.groupe, this.fantome3d.groupe);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 7000);
     this.modeCamera = save.camera % CAMERAS.length;
     this.hud = new Hud(conteneur, this.monde.piste, params, aides);
     this.pauseEl = this.creerPause();
@@ -126,14 +126,24 @@ export class Session {
         <button data-action="reprendre" class="principal">Reprendre</button>
         <button data-action="recommencer">Recommencer la séance</button>
         <button data-action="camera">Caméra : <span></span></button>
+        <button data-action="regler">Régler la caméra personnalisée</button>
         <button data-action="son">Son : <span></span></button>
         <button data-action="menu">Changer de voiture ou de circuit</button>
+      </div>
+      <div class="pause-boite pause-reglages">
+        <h2>Caméra</h2>
+        <p class="pause-info">Réglages de la caméra personnalisée, en direct.</p>
+        <div data-reglages></div>
+        <button data-action="retour" class="principal">Retour</button>
       </div>`;
+    d.querySelector('[data-reglages]')!.appendChild(panneauCamera(this.save.cameraPerso, (fini) => { if (fini) enregistrer(this.save); }));
     d.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest('button')?.dataset.action;
       if (a === 'reprendre') this.basculerPause(false);
       if (a === 'recommencer') { this.recommencer(); this.basculerPause(false); }
       if (a === 'camera') { this.changerCamera(); this.majPause(); }
+      if (a === 'regler') this.reglerCamera(true);
+      if (a === 'retour') this.reglerCamera(false);
       if (a === 'son') { this.save.son = !this.save.son; this.son.basculer(this.save.son); enregistrer(this.save); this.majPause(); }
       if (a === 'menu') this.arreter();
     });
@@ -149,15 +159,29 @@ export class Session {
     info.textContent = `${this.params.nom} · ${this.def.nom} · meilleur tour ${formatTemps(this.chrono.meilleur)}`;
   }
 
+  /** Ouvre (ou ferme) les réglages de la caméra personnalisée : le voile de la pause s'efface pour voir le résultat. */
+  private reglerCamera(ouvrir: boolean): void {
+    if (ouvrir && this.modeCamera !== PERSO) this.choisirCamera(PERSO);
+    this.pauseEl.classList.toggle('reglage', ouvrir);
+    const cible = this.pauseEl.querySelector<HTMLElement>(ouvrir ? '.pause-reglages input' : '[data-action="regler"]');
+    cible?.focus();
+    this.majPause();
+  }
+
   private basculerPause(p: boolean): void {
     this.enPause = p;
     this.pauseEl.classList.toggle('visible', p);
+    if (!p) this.pauseEl.classList.remove('reglage');
     if (p) { this.majPause(); this.son.silence(); (this.pauseEl.querySelector('button') as HTMLButtonElement).focus(); }
     this.commandes.vider();
   }
 
   private changerCamera(): void {
-    this.modeCamera = (this.modeCamera + 1) % CAMERAS.length;
+    this.choisirCamera((this.modeCamera + 1) % CAMERAS.length);
+  }
+
+  private choisirCamera(mode: number): void {
+    this.modeCamera = mode;
     this.save.camera = this.modeCamera;
     enregistrer(this.save);
     this.placerCamera(true);
@@ -332,13 +356,18 @@ export class Session {
     const k = net ? 1 : 1 - Math.exp(-dt * 7);
     // la caméra suit le cap, en lissant (en glisse, elle regarde un peu vers la trajectoire)
     const capCible = c.speed > 5 ? c.heading + wrapAngle(Math.atan2(c.vx, c.vz) - c.heading) * 0.35 : c.heading;
-    this.cam.cap += wrapAngle(capCible - this.cam.cap) * (net ? 1 : 1 - Math.exp(-dt * 6));
-    const fx = Math.sin(this.cam.cap), fz = Math.cos(this.cam.cap);
     const mode = this.modeCamera;
+    const perso = this.save.cameraPerso;
+    // caméra personnalisée : la souplesse règle la vitesse à laquelle elle rattrape la voiture
+    const rappel = mode === PERSO ? 30 - 27.5 * perso.souplesse : 0;
+    this.cam.cap += wrapAngle(capCible - this.cam.cap) * (net ? 1 : 1 - Math.exp(-dt * (mode === PERSO ? rappel * 0.8 : 6)));
+    const fx = Math.sin(this.cam.cap), fz = Math.cos(this.cam.cap);
     let dist = 6.8, haut = 2.3, viseAvant = 5, viseHaut = 0.9;
     if (mode === 1) { dist = 4.6; haut = 1.6; viseAvant = 6; viseHaut = 0.8; }
     if (mode === 3) { dist = 14; haut = 7; viseAvant = 8; viseHaut = 0; }
     if (this.params.monoplace && mode < 2) { dist -= 0.4; haut -= 0.4; }
+    if (mode === PERSO) { dist = perso.distance; haut = perso.hauteur; viseAvant = 5 + perso.distance * 0.2; viseHaut = perso.regard; }
+    const suivi = mode === PERSO ? 1 - Math.exp(-dt * rappel) : Math.min(1, k * 2.2);
     const cam = this.camera;
     if (mode === 2) {
       // cockpit : dans l'axe de la voiture, à hauteur des yeux
@@ -350,9 +379,9 @@ export class Session {
       this.cam.x = cam.position.x; this.cam.z = cam.position.z; this.cam.y = yeux;
     } else {
       const tx = c.x - fx * dist, tz = c.z - fz * dist;
-      this.cam.x += (tx - this.cam.x) * (net ? 1 : Math.min(1, k * 2.2));
-      this.cam.z += (tz - this.cam.z) * (net ? 1 : Math.min(1, k * 2.2));
-      this.cam.y += (haut - this.cam.y) * k;
+      this.cam.x += (tx - this.cam.x) * (net ? 1 : suivi);
+      this.cam.z += (tz - this.cam.z) * (net ? 1 : suivi);
+      this.cam.y += (haut - this.cam.y) * (mode === PERSO ? (net ? 1 : suivi) : k);
       cam.position.set(this.cam.x, this.cam.y, this.cam.z);
       cam.lookAt(c.x + fx * viseAvant, viseHaut, c.z + fz * viseAvant);
     }
@@ -364,7 +393,8 @@ export class Session {
     }
     // vibreurs : légère vibration
     if (c.surface === 'vibreur' && c.speed > 10) cam.position.y += Math.sin(this.t * 90) * 0.015;
-    const fovCible = 60 + clamp(c.speed * 3.6 - 80, 0, 220) * 0.06;
+    const effet = mode !== PERSO || perso.effetVitesse ? clamp(c.speed * 3.6 - 80, 0, 220) * 0.06 : 0;
+    const fovCible = (mode === PERSO ? perso.champ : 60) + effet;
     cam.fov += (fovCible - cam.fov) * (net ? 1 : 1 - Math.exp(-dt * 3));
     cam.updateProjectionMatrix();
   }

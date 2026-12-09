@@ -49,11 +49,12 @@ button { font: inherit; color: inherit; }
 .caracs dd i { display: block; height: 100%; background: var(--texte); transform-origin: left; }
 .caracs span { text-align: right; font-variant-numeric: tabular-nums; }
 
-.choix-circuits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choix-circuits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .carte-circuit { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .carte-circuit .plan { display: block; height: 84px; }
 .carte-circuit .plan svg { width: 100%; height: 100%; }
-.carte-circuit .nom { font-size: 14px; font-weight: 600; line-height: 1.15; }
+.carte-circuit .lieu { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.carte-circuit .nom { font-size: 13px; font-weight: 600; line-height: 1.15; }
 .carte-circuit .infos { font-size: 11px; color: var(--discret); font-variant-numeric: tabular-nums; }
 .carte-piste { fill: none; stroke: #e6e8ec; stroke-linejoin: round; stroke-linecap: round; }
 .carte-circuit:not(.choisi) .carte-piste { stroke: #7e8592; }
@@ -152,6 +153,28 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pause button { padding: 12px 14px; border-radius: 5px; border: 1px solid var(--trait); background: #20242c; cursor: pointer; text-align: left; font-size: 16px; }
 .pause button:hover { background: #2a2f39; }
 .pause button.principal { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.pause-reglages { display: none; }
+/* réglage de la caméra : le voile s'efface et le panneau passe sur le côté pour voir la caméra en direct */
+.pause.reglage { background: none; backdrop-filter: none; place-items: end start; padding: 0 0 44px 24px; }
+.pause.reglage .pause-boite:first-child { display: none; }
+.pause.reglage .pause-reglages { display: grid; background: rgba(21, 23, 28, 0.92); }
+
+/* Caméra personnalisée (menu pause et paramètres) */
+.reglages-camera { display: grid; gap: 10px; }
+.curseur { display: grid; grid-template-columns: 78px 1fr 92px; align-items: center; gap: 10px; font-size: 13px; }
+.curseur .nom { color: var(--discret); }
+.curseur output { font-variant-numeric: tabular-nums; text-align: right; }
+.curseur input { width: 100%; accent-color: var(--accent); }
+.reglages-camera button.retablir { padding: 8px 10px; font-size: 13px; justify-self: start; color: var(--discret); }
+.parametres { display: grid; gap: 12px; }
+.parametre .libelle { display: block; font-size: 13px; color: var(--discret); margin-bottom: 6px; }
+.choix-cameras { display: flex; flex-wrap: wrap; gap: 6px; }
+.pastille { padding: 6px 10px; border-radius: 14px; border: 1px solid var(--trait); background: var(--panneau-plein); cursor: pointer; font-size: 13px; }
+.pastille:hover { border-color: rgba(255, 255, 255, 0.3); }
+.pastille.choisi { border-color: var(--accent); background: #22161a; }
+.perso summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 4px 0; }
+.perso[open] summary { margin-bottom: 10px; }
+.menu-bloc .reglages-camera button.retablir { border: 1px solid var(--trait); border-radius: 5px; background: var(--panneau-plein); cursor: pointer; }
 
 @media (max-width: 900px) {
   .menu { width: 100%; background: rgba(10, 11, 14, 0.9); padding: 24px 20px; }
