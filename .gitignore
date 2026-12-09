@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.claude/settings.local.json
+.claude/worktrees/
+*.log
+.vite/
+apercu-circuits.html

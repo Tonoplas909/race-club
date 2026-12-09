@@ -1,0 +1,161 @@
+:root {
+  --fond: #0f1115;
+  --panneau: rgba(16, 18, 23, 0.82);
+  --panneau-plein: #171a20;
+  --trait: rgba(255, 255, 255, 0.1);
+  --texte: #f2f3f5;
+  --discret: #8b93a1;
+  --accent: #ff3b2f;
+  --violet: #b45cff;
+  --vert: #2fd27a;
+  --jaune: #ffd23f;
+  --bleu: #3aa0ff;
+  --police: 'Bahnschrift', 'DIN Alternate', 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font-family: var(--police); overflow: hidden; }
+button { font: inherit; color: inherit; }
+#jeu { position: fixed; inset: 0; }
+#jeu canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- Menu ---------- */
+.menu {
+  position: absolute; inset: 0 auto 0 0; width: min(560px, 100%); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #343843 transparent;
+  padding: 36px 40px 28px; display: flex; flex-direction: column; gap: 22px;
+  background: linear-gradient(90deg, rgba(10, 11, 14, 0.96) 70%, rgba(10, 11, 14, 0));
+}
+.menu-titre h1 { margin: 0; font-size: 56px; line-height: 0.9; font-style: italic; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
+.menu-titre h1 span { color: var(--accent); margin-left: 0.18em; }
+.menu-titre p { margin: 6px 0 0; color: var(--discret); letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; }
+.menu-bloc h2 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--discret); font-weight: 600; }
+.description { margin: 10px 0 0; color: #c5cad3; font-size: 14px; line-height: 1.4; }
+
+.choix-voitures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.carte-choix, .carte-circuit {
+  background: var(--panneau-plein); border: 1px solid var(--trait); border-radius: 6px; cursor: pointer; text-align: left;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.carte-choix { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.carte-choix:hover, .carte-circuit:hover { border-color: rgba(255, 255, 255, 0.3); }
+.carte-choix.choisi, .carte-circuit.choisi { border-color: var(--accent); background: #22161a; }
+.carte-choix .classe { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.carte-choix .nom { font-size: 16px; font-weight: 600; }
+
+.caracs { margin: 12px 0 0; display: grid; gap: 6px; }
+.caracs div { display: grid; grid-template-columns: 80px 1fr 84px; align-items: center; gap: 10px; font-size: 13px; }
+.caracs dt { color: var(--discret); }
+.caracs dd { margin: 0; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+.caracs dd i { display: block; height: 100%; background: var(--texte); transform-origin: left; }
+.caracs span { text-align: right; font-variant-numeric: tabular-nums; }
+
+.choix-circuits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.carte-circuit { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.carte-circuit .plan { display: block; height: 84px; }
+.carte-circuit .plan svg { width: 100%; height: 100%; }
+.carte-circuit .nom { font-size: 14px; font-weight: 600; line-height: 1.15; }
+.carte-circuit .infos { font-size: 11px; color: var(--discret); font-variant-numeric: tabular-nums; }
+.carte-piste { fill: none; stroke: #e6e8ec; stroke-linejoin: round; stroke-linecap: round; }
+.carte-circuit:not(.choisi) .carte-piste { stroke: #7e8592; }
+.carte-ligne { stroke: var(--accent); }
+
+.aides { display: grid; gap: 8px; }
+.interrupteur { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.interrupteur input { position: absolute; opacity: 0; }
+.interrupteur .bascule { flex: none; width: 38px; height: 22px; border-radius: 11px; background: #343843; position: relative; transition: background 0.15s; }
+.interrupteur .bascule::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.interrupteur input:checked + .bascule { background: var(--accent); }
+.interrupteur input:checked + .bascule::after { transform: translateX(16px); }
+.interrupteur input:focus-visible + .bascule { outline: 2px solid #fff; outline-offset: 2px; }
+.interrupteur b { display: block; font-size: 14px; font-weight: 600; }
+.interrupteur small { color: var(--discret); font-size: 12px; }
+
+.menu-action { margin-top: auto; padding-top: 6px; }
+.en-piste {
+  width: 100%; padding: 16px 20px; border: 0; border-radius: 6px; cursor: pointer; background: var(--accent);
+  font-size: 22px; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em;
+  display: flex; justify-content: space-between; align-items: center; transition: filter 0.15s, transform 0.1s;
+}
+.en-piste:hover { filter: brightness(1.1); }
+.en-piste:active { transform: translateY(1px); }
+.en-piste kbd { font: 12px var(--police); font-style: normal; padding: 3px 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.25); letter-spacing: 0.05em; }
+.touches { margin: 10px 0 0; font-size: 12px; color: var(--discret); }
+.version { font-size: 11px; color: #5d6470; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- Course ---------- */
+.hud { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.hud-chrono {
+  position: absolute; top: 18px; left: 18px; width: 260px; padding: 12px 14px; border-radius: 6px;
+  background: var(--panneau); border-left: 3px solid var(--accent);
+}
+.hud-tour { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--discret); }
+.hud-tour.invalide { color: var(--accent); }
+.hud-temps { font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+.hud-ecart { font-size: 20px; font-weight: 700; min-height: 24px; }
+.hud-ecart.avance { color: var(--vert); }
+.hud-ecart.retard { color: var(--accent); }
+.hud-secteurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
+.secteur { font-size: 12px; text-align: center; padding: 3px 0; border-radius: 3px; background: rgba(255, 255, 255, 0.07); color: var(--discret); }
+.secteur.violet { background: var(--violet); color: #fff; }
+.secteur.vert { background: var(--vert); color: #0b0c0f; }
+.secteur.jaune { background: var(--jaune); color: #0b0c0f; }
+.hud-meilleur { display: flex; justify-content: space-between; font-size: 14px; }
+.hud-meilleur .etiquette { color: var(--discret); }
+.hud-tours { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--trait); font-size: 13px; display: grid; gap: 2px; }
+.hud-tours li { display: flex; justify-content: space-between; color: #c5cad3; }
+.hud-tours li.record { color: var(--violet); font-weight: 700; }
+.hud-tours li.invalide span:last-child { color: var(--discret); text-decoration: line-through; }
+.hud-tours:empty { display: none; }
+
+.hud-carte { position: absolute; top: 18px; right: 18px; width: 210px; height: 210px; padding: 10px; border-radius: 6px; background: var(--panneau); }
+.hud-carte svg { width: 100%; height: 100%; }
+.carte-joueur { fill: var(--accent); stroke: #fff; stroke-width: 6; }
+.carte-fantome { fill: var(--bleu); opacity: 0.8; }
+
+.hud-compteur {
+  position: absolute; right: 18px; bottom: 18px; width: 260px; padding: 12px 16px; border-radius: 6px; background: var(--panneau);
+  display: grid; grid-template-columns: 64px 1fr; grid-template-areas: 'leds leds' 'rapport vitesse' 'rpm rpm' 'aides aides'; gap: 6px 12px; align-items: end;
+}
+.hud-leds { grid-area: leds; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.led { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.led.vert { background: var(--vert); }
+.led.rouge { background: var(--accent); }
+.led.bleu { background: var(--bleu); }
+.hud-rapport { grid-area: rapport; font-size: 62px; font-weight: 800; font-style: italic; line-height: 0.9; text-align: center; }
+.hud-vitesse-bloc { grid-area: vitesse; text-align: right; }
+.hud-vitesse { font-size: 46px; font-weight: 700; line-height: 0.95; }
+.hud-unite { font-size: 12px; color: var(--discret); letter-spacing: 0.14em; text-transform: uppercase; }
+.hud-rpm { grid-area: rpm; height: 4px; background: rgba(255, 255, 255, 0.08); border-radius: 2px; overflow: hidden; }
+.hud-rpm-niveau { height: 100%; background: linear-gradient(90deg, #fff 70%, var(--accent)); transform-origin: left; transform: scaleX(0); }
+.hud-aides { grid-area: aides; display: flex; gap: 6px; justify-content: flex-end; }
+.aide { font-size: 11px; padding: 2px 7px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.2); color: var(--discret); letter-spacing: 0.08em; }
+.aide.active { background: var(--jaune); border-color: var(--jaune); color: #0b0c0f; }
+.aide.coupee { opacity: 0.35; text-decoration: line-through; }
+
+.hud-message {
+  position: absolute; top: 22%; left: 50%; transform: translate(-50%, -8px); opacity: 0; transition: opacity 0.25s, transform 0.25s;
+  padding: 10px 22px; border-radius: 6px; background: var(--panneau); font-size: 26px; font-weight: 700; font-style: italic; white-space: nowrap;
+}
+.hud-message.visible { opacity: 1; transform: translate(-50%, 0); }
+.hud-message.record { background: var(--violet); }
+.hud-message.alerte { border-left: 4px solid var(--accent); font-size: 20px; }
+.hud-message.discret { font-size: 18px; }
+.hud-aide-touches { position: absolute; left: 18px; bottom: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.55); text-shadow: 0 1px 2px #000; }
+
+/* ---------- Pause ---------- */
+.pause { position: absolute; inset: 0; display: none; place-items: center; background: rgba(8, 9, 12, 0.6); backdrop-filter: blur(4px); }
+.pause.visible { display: grid; }
+.pause-boite { width: min(380px, 90vw); padding: 24px; border-radius: 8px; background: var(--panneau-plein); display: grid; gap: 8px; border-top: 3px solid var(--accent); }
+.pause h2 { margin: 0; font-size: 34px; font-style: italic; text-transform: uppercase; }
+.pause-info { margin: 0 0 8px; color: var(--discret); font-size: 13px; }
+.pause button { padding: 12px 14px; border-radius: 5px; border: 1px solid var(--trait); background: #20242c; cursor: pointer; text-align: left; font-size: 16px; }
+.pause button:hover { background: #2a2f39; }
+.pause button.principal { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+
+@media (max-width: 900px) {
+  .menu { width: 100%; background: rgba(10, 11, 14, 0.9); padding: 24px 20px; }
+  .hud-carte { width: 140px; height: 140px; }
+  .hud-chrono { width: 220px; }
+  .hud-temps { font-size: 32px; }
+}
