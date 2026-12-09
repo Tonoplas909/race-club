@@ -30,5 +30,10 @@ export function pilote(piste: Piste, p: CarParams, car: CarState, proj: Projecti
     cible = Math.min(cible, Math.sqrt(vv * vv + 2 * decel * d));
   }
   const ecart = cible - v;
-  return { gaz: ecart > 1 ? 1 : ecart > 0 ? 0.4 : 0, frein: ecart < -2 ? clamp(-ecart / 8, 0, 1) : 0, direction };
+  // en plein virage serré, on dose les gaz : une traction qui accélère fort élargit sa trajectoire
+  const kIci = Math.abs(piste.points[proj.i].courbure);
+  const gripIci = (Math.min(p.muFront, p.muRear) * (p.mass * G + p.downforce * v * v)) / p.mass;
+  const charge = (v * v * kIci) / gripIci;
+  const gazPlein = charge > 0.7 ? 0.45 : 1;
+  return { gaz: ecart > 1 ? gazPlein : ecart > 0 ? 0.4 : 0, frein: ecart < -1 ? clamp(-ecart / 4, 0, 1) : 0, direction };
 }

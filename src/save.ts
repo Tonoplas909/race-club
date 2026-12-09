@@ -1,3 +1,4 @@
+import { CIRCUITS } from './core/track/circuits';
 import { AIDES_DEFAUT, type Aides, type VoitureId } from './core/physics/types';
 
 /** Sauvegarde locale (navigateur) : réglages et records par circuit et par voiture. */
@@ -24,14 +25,17 @@ export interface Sauvegarde {
 const CLE = 'race-club:v1';
 
 function defaut(): Sauvegarde {
-  return { voiture: 'gt', circuit: 'pins', aides: { ...AIDES_DEFAUT }, camera: 0, son: true, records: {} };
+  return { voiture: 'gt', circuit: 'autodrome', aides: { ...AIDES_DEFAUT }, camera: 0, son: true, records: {} };
 }
 
 export function charger(): Sauvegarde {
   try {
     const brut = localStorage.getItem(CLE);
     if (!brut) return defaut();
-    return { ...defaut(), ...(JSON.parse(brut) as Partial<Sauvegarde>) };
+    const s = { ...defaut(), ...(JSON.parse(brut) as Partial<Sauvegarde>) };
+    // circuit disparu (anciens circuits de la 0.1) : on revient au premier
+    if (!CIRCUITS.some((c) => c.id === s.circuit)) s.circuit = CIRCUITS[0].id;
+    return s;
   } catch {
     return defaut();
   }

@@ -9,7 +9,7 @@
 - **Boîte manuelle** (palettes au volant), réglages (appui, répartition de freinage).
 - **Météo** : pluie, pneus pluie.
 - **Relief** : circuits avec dénivelé (le modèle physique de Drift Club gère déjà la pente).
-- **Plus de circuits** et un éditeur (à reprendre de Drift Club).
+- **Plus de circuits** et un éditeur de plan (coins et rayons) dans le jeu.
 - **Personnalisation** des voitures (peintures, livrées, numéros).
 - **Commandes tactiles** pour jouer sur téléphone.
 - Carrosseries plus détaillées (passages de roues, rétroviseurs).

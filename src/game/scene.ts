@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { buildPiste, LARGEUR_VIBREUR, projeter, barriere, poseA, type Piste, type PointPiste } from '../core/track/piste';
 import type { CircuitDef } from '../core/track/piste';
 import { rng } from '../core/math';
+import { ajouterDecor, emprise } from './decor';
 
 /**
- * Décor 3D d'un circuit : sol, ruban de piste, lignes blanches, vibreurs, bacs à graviers, barrières (rails et murs
- * de pneus), ligne d'arrivée avec portique, tribunes et forêt. Tout est construit à partir des échantillons de la piste.
+ * Décor 3D d'un circuit : ciel, sol, ruban de piste, lignes blanches, vibreurs, bacs à graviers, barrières (rails et
+ * murs de pneus, ou murs de béton en ville), ligne d'arrivée avec portique, tribunes, puis le décor du thème
+ * (decor.ts). Tout est construit à partir des échantillons de la piste.
  */
 
 export interface Monde {
@@ -104,21 +106,21 @@ function textureAsphalte(): THREE.Texture {
   return t;
 }
 
-/** Texture d'herbe tondue en bandes. */
-function textureHerbe(base: number): THREE.Texture {
+/** Texture du sol : herbe tondue en bandes, ou sol uni à grain fin (sable du désert, terre-plein de la ville). */
+function textureSol(base: number, bandes: boolean): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
   const ctx = c.getContext('2d')!;
   const col = new THREE.Color(base);
-  const clair = col.clone().multiplyScalar(1.08), fonce = col.clone().multiplyScalar(0.93);
+  const clair = col.clone().multiplyScalar(bandes ? 1.08 : 1), fonce = col.clone().multiplyScalar(bandes ? 0.93 : 1);
   ctx.fillStyle = `#${clair.getHexString()}`;
   ctx.fillRect(0, 0, 128, 64);
   ctx.fillStyle = `#${fonce.getHexString()}`;
   ctx.fillRect(0, 64, 128, 64);
   const r = rng(3);
-  for (let i = 0; i < 2500; i++) {
-    ctx.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},0.05)`;
-    ctx.fillRect(r() * 128, r() * 128, 1, 2);
+  for (let i = 0; i < (bandes ? 2500 : 6000); i++) {
+    ctx.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${bandes ? 0.05 : 0.07})`;
+    ctx.fillRect(r() * 128, r() * 128, 1, bandes ? 2 : 1);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -126,17 +128,42 @@ function textureHerbe(base: number): THREE.Texture {
   return t;
 }
 
+/** Ciel en dégradé (projection équirectangulaire) : sol sombre, horizon clair, zénith. */
+function textureCiel(zenith: number, horizon: number, sol: number): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  const hex = (n: number) => `#${new THREE.Color(n).getHexString()}`;
+  g.addColorStop(0, hex(zenith));
+  g.addColorStop(0.36, hex(new THREE.Color(zenith).lerp(new THREE.Color(horizon), 0.6).getHex()));
+  g.addColorStop(0.5, hex(horizon));
+  g.addColorStop(0.53, hex(new THREE.Color(horizon).lerp(new THREE.Color(sol), 0.5).getHex()));
+  g.addColorStop(1, hex(sol));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Distance de la brume (début, fin) selon le thème : on voit loin en montagne et dans le désert. */
+const BRUME = { foret: [300, 2200], ville: [300, 1900], desert: [500, 4200], montagne: [700, 5200], cote: [450, 3200] } as const;
+
 export function construireMonde(def: CircuitDef): Monde {
   const piste = buildPiste(def);
   const amb = def.ambiance;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(amb.ciel);
-  scene.fog = new THREE.Fog(amb.brume, 250, 1400);
+  const urbain = def.style === 'urbain';
+  scene.background = textureCiel(amb.ciel, amb.horizon, new THREE.Color(amb.sol).multiplyScalar(0.6).getHex());
+  const [b0, b1] = BRUME[amb.theme];
+  scene.fog = new THREE.Fog(amb.horizon, b0, b1);
 
   // Lumières
-  const hemi = new THREE.HemisphereLight(amb.ciel, 0x4a5a3a, 1.1);
+  const hemi = new THREE.HemisphereLight(amb.ciel, new THREE.Color(amb.sol).multiplyScalar(0.7), 1.1);
   scene.add(hemi);
-  const soleil = new THREE.DirectionalLight(0xfff2dd, 2.4);
+  const soleil = new THREE.DirectionalLight(amb.soleil, amb.soleilHauteur < 0.35 ? 2.7 : 2.4);
   const sh = amb.soleilHauteur, sa = amb.soleilAzimut;
   soleil.position.set(Math.cos(sh) * Math.sin(sa) * 100, Math.sin(sh) * 100, Math.cos(sh) * Math.cos(sa) * 100);
   soleil.castShadow = true;
@@ -147,16 +174,14 @@ export function construireMonde(def: CircuitDef): Monde {
   scene.add(soleil, soleil.target);
 
   // Sol
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const p of piste.points) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
-  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-  const taille = Math.max(maxX - minX, maxZ - minZ) + 3000;
-  const herbe = textureHerbe(amb.herbe);
+  const e = emprise(piste);
+  const taille = Math.max(e.maxX - e.minX, e.maxZ - e.minZ) + 12000;
+  const herbe = textureSol(amb.sol, amb.theme !== 'desert' && amb.theme !== 'ville');
   herbe.repeat.set(taille / 24, taille / 24);
   herbe.rotation = 0.6;
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(taille, taille), new THREE.MeshLambertMaterial({ map: herbe }));
   sol.rotation.x = -Math.PI / 2;
-  sol.position.set(cx, 0, cz);
+  sol.position.set(e.cx, 0, e.cz);
   sol.receiveShadow = true;
   scene.add(sol);
 
@@ -220,11 +245,16 @@ export function construireMonde(def: CircuitDef): Monde {
     scene.add(m);
   }
 
-  // Barrières : rails gris sur les droites, murs de pneus rouges et blancs derrière les graviers
-  const pneusG = (p: PointPiste, i: number) => (p.gravierG ? (Math.floor(i / 1) % 2 ? rouge : blanc) : gris);
-  const pneusD = (p: PointPiste, i: number) => (p.gravierD ? (Math.floor(i / 1) % 2 ? rouge : blanc) : gris);
+  // Barrières : rails gris sur les droites, murs de pneus rouges et blancs derrière les graviers ; en ville, murs de
+  // béton blancs avec des panneaux publicitaires de couleur
+  const pubs = [0xd42a22, 0x1f5fbf, 0xf1c232, 0xe2731f, 0x2aa84a].map((c) => new THREE.Color(c));
+  const beton = new THREE.Color(0xdedbd3);
+  const mur = (i: number) => (Math.floor(i / 12) % 3 === 0 ? pubs[Math.floor(i / 36) % pubs.length] : beton);
+  const pneusG = (p: PointPiste, i: number) => (urbain ? mur(i) : p.gravierG ? (i % 2 ? rouge : blanc) : gris);
+  const pneusD = (p: PointPiste, i: number) => (urbain ? mur(i + 7) : p.gravierD ? (i % 2 ? rouge : blanc) : gris);
   const matBarriere = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  for (const g of [paroi(piste, (p) => w + p.degagementG, 0, 1.0, pneusG), paroi(piste, (p) => -(w + p.degagementD), 0, 1.0, pneusD)]) {
+  const hMur = urbain ? 1.2 : 1.0;
+  for (const g of [paroi(piste, (p) => w + p.degagementG, 0, hMur, pneusG), paroi(piste, (p) => -(w + p.degagementD), 0, hMur, pneusD)]) {
     const m = new THREE.Mesh(g, matBarriere);
     m.castShadow = true;
     m.receiveShadow = true;
@@ -232,12 +262,13 @@ export function construireMonde(def: CircuitDef): Monde {
   }
   // grillage de sécurité derrière les barrières
   const matGrille = new THREE.MeshLambertMaterial({ color: 0x8a9096, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false });
-  scene.add(new THREE.Mesh(paroi(piste, (p) => w + p.degagementG + 0.8, 1, 2.5, () => gris), matGrille));
-  scene.add(new THREE.Mesh(paroi(piste, (p) => -(w + p.degagementD + 0.8), 1, 2.5, () => gris), matGrille));
+  const recul = urbain ? 0.1 : 0.8, hGrille = urbain ? 3.5 : 2.5;
+  scene.add(new THREE.Mesh(paroi(piste, (p) => w + p.degagementG + recul, hMur, hGrille, () => gris), matGrille));
+  scene.add(new THREE.Mesh(paroi(piste, (p) => -(w + p.degagementD + recul), hMur, hGrille, () => gris), matGrille));
 
   ajouterPortique(scene, piste);
   ajouterTribunes(scene, piste, def.id.length * 17);
-  ajouterArbres(scene, piste, amb.arbres, minX, maxX, minZ, maxZ);
+  ajouterDecor(scene, piste, def, e);
   ajouterPanneauxFreinage(scene, piste);
 
   return { piste, scene, soleil };
@@ -323,43 +354,6 @@ function ajouterTribunes(scene: THREE.Scene, piste: Piste, graine: number): void
     instances.length = 0;
     scene.add(g, mesh);
   }
-}
-
-function ajouterArbres(scene: THREE.Scene, piste: Piste, densite: number, minX: number, maxX: number, minZ: number, maxZ: number): void {
-  const r = rng(42);
-  const nombre = Math.round(1600 * densite);
-  const tronc = new THREE.CylinderGeometry(0.25, 0.35, 2.4, 6);
-  tronc.translate(0, 1.2, 0);
-  const feuillage = new THREE.ConeGeometry(2.2, 7, 7);
-  feuillage.translate(0, 5.6, 0);
-  const matTronc = new THREE.MeshLambertMaterial({ color: 0x5a3d26 });
-  const matFeuille = new THREE.MeshLambertMaterial({ color: 0x2f5a2c });
-  const mt = new THREE.InstancedMesh(tronc, matTronc, nombre);
-  const mf = new THREE.InstancedMesh(feuillage, matFeuille, nombre);
-  mf.castShadow = true;
-  const marge = 350;
-  let k = 0;
-  const tmp = new THREE.Object3D();
-  const c = new THREE.Color();
-  for (let essai = 0; essai < nombre * 4 && k < nombre; essai++) {
-    const x = minX - marge + r() * (maxX - minX + 2 * marge);
-    const z = minZ - marge + r() * (maxZ - minZ + 2 * marge);
-    const pr = projeter(piste, x, z);
-    const lim = barriere(piste, pr) + 6;
-    if (Math.abs(pr.d) < lim) continue;
-    const ech = 0.7 + r() * 0.8;
-    tmp.position.set(x, 0, z);
-    tmp.rotation.y = r() * Math.PI * 2;
-    tmp.scale.set(ech, ech * (0.8 + r() * 0.5), ech);
-    tmp.updateMatrix();
-    mt.setMatrixAt(k, tmp.matrix);
-    mf.setMatrixAt(k, tmp.matrix);
-    mf.setColorAt(k, c.setHSL(0.28 + r() * 0.08, 0.35 + r() * 0.2, 0.18 + r() * 0.1));
-    k++;
-  }
-  mt.count = k;
-  mf.count = k;
-  scene.add(mt, mf);
 }
 
 /** Panneaux de distance (150, 100, 50 m) avant les gros freinages. */

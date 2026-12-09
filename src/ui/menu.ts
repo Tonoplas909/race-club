@@ -128,6 +128,7 @@ export class Menu {
             const rec = s.records[cleRecord(c.id, s.voiture)];
             return `<button class="carte-circuit ${c.id === s.circuit ? 'choisi' : ''}" data-circuit="${c.id}">
               <span class="plan" data-plan="${c.id}"></span>
+              <span class="lieu">${c.lieu}</span>
               <span class="nom">${c.nom}</span>
               <span class="infos">${(pisteDe(c.id).longueur / 1000).toFixed(2)} km · ${rec ? `record ${formatTemps(rec.temps)}` : 'pas de temps'}</span>
             </button>`;

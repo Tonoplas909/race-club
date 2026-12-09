@@ -73,7 +73,7 @@ export class Session {
     this.fantome3d = creerVoiture3D(params, { fantome: true });
     this.fantome3d.groupe.visible = false;
     this.monde.scene.add(this.voiture.groupe, this.fantome3d.groupe);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 7000);
     this.modeCamera = save.camera % CAMERAS.length;
     this.hud = new Hud(conteneur, this.monde.piste, params, aides);
     this.pauseEl = this.creerPause();

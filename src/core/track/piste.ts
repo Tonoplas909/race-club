@@ -1,5 +1,6 @@
 import { clamp, wrapAngle } from '../math';
 import type { Surface } from '../physics/types';
+import { tracer, type Coin } from './trace';
 
 /**
  * Circuit : une boucle fermée de points de contrôle (en mètres, plan x/z), lissée par une spline de Catmull-Rom
@@ -9,29 +10,40 @@ import type { Surface } from '../physics/types';
  * Côtés : « gauche » est à gauche dans le sens de la course. Normale gauche de la tangente (tx, tz) : (tz, −tx).
  */
 
+export type Theme = 'foret' | 'ville' | 'desert' | 'montagne' | 'cote';
+
 export interface CircuitDef {
   id: string;
   nom: string;
+  /** lieu, affiché au menu */
+  lieu: string;
   description: string;
-  /** points de contrôle, dans le sens de la course ; le premier est sur la ligne d'arrivée */
-  points: [number, number][];
+  /** plan du tracé : coins [x, y, rayon] dans le sens de la course (voir trace.ts) ; le départ est au milieu de la
+   * ligne droite qui mène au premier coin */
+  coins: Coin[];
   /** largeur de la piste (m) */
   largeur: number;
+  /** circuit permanent (dégagements, graviers, rails) ou urbain (murs de béton au ras de la piste) */
+  style: 'permanent' | 'urbain';
   /** ambiance du décor */
   ambiance: Ambiance;
-  /** temps de référence par voiture (s) pour les médailles : or, argent, bronze */
-  medailles?: Partial<Record<string, [number, number, number]>>;
 }
 
 export interface Ambiance {
+  theme: Theme;
   ciel: number;
-  brume: number;
-  herbe: number;
-  /** densité d'arbres (0..1) */
-  arbres: number;
+  /** couleur de l'horizon (dégradé du ciel et brume) */
+  horizon: number;
+  sol: number;
+  /** densité de la végétation (0..1) */
+  vegetation: number;
   /** soleil : hauteur (rad) et direction (rad) */
   soleilHauteur: number;
   soleilAzimut: number;
+  /** couleur de la lumière du soleil */
+  soleil: number;
+  /** mer d'un côté du circuit (côté du plan) */
+  mer?: 'nord' | 'sud' | 'est' | 'ouest';
 }
 
 export interface PointPiste {
@@ -93,7 +105,7 @@ function lisser(v: number[], k: number): number[] {
 }
 
 export function buildPiste(def: CircuitDef): Piste {
-  const dense = spline(def.points);
+  const dense = spline(tracer(def.coins).points, 4);
   // longueur cumulée de la courbe dense
   const cum = [0];
   for (let i = 1; i <= dense.length; i++) {
@@ -132,16 +144,19 @@ export function buildPiste(def: CircuitDef): Piste {
       const c = kg[(i - d + n) % n];
       if (Math.abs(c) > Math.abs(kOut)) kOut = c;
     }
-    const vibreur = Math.abs(k) > 1 / 260;
-    const gravier = Math.abs(kOut) > 1 / 180;
-    // dégagement : 10 m sur les droites, jusqu'à 30 m à l'extérieur des virages serrés
-    const ext = clamp((Math.abs(kOut) - 1 / 400) * 3500, 0, 20);
+    const urbain = def.style === 'urbain';
+    const vibreur = Math.abs(k) > (urbain ? 1 / 60 : 1 / 260);
+    const gravier = !urbain && Math.abs(kOut) > 1 / 180;
+    // dégagement : 10 m sur les droites, jusqu'à 30 m à l'extérieur des virages serrés ; en ville, des murs à 3 m
+    // (un peu plus à l'extérieur des virages : échappatoires)
+    const ext = urbain ? clamp((Math.abs(kOut) - 1 / 80) * 300, 0, 4) : clamp((Math.abs(kOut) - 1 / 400) * 3500, 0, 20);
+    const base = urbain ? 3 : 10;
     return {
       x, z, tx: Math.sin(h), tz: Math.cos(h), s: i * pas, courbure: courbure[i],
       vibreurG: vibreur, vibreurD: vibreur,
       gravierG: gravier && kOut < 0, gravierD: gravier && kOut > 0,
-      degagementG: 10 + (kOut < 0 ? ext : 0),
-      degagementD: 10 + (kOut > 0 ? ext : 0),
+      degagementG: base + (kOut < 0 ? ext : 0),
+      degagementD: base + (kOut > 0 ? ext : 0),
     };
   });
   // les dégagements varient en douceur

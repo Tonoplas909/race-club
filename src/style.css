@@ -49,11 +49,12 @@ button { font: inherit; color: inherit; }
 .caracs dd i { display: block; height: 100%; background: var(--texte); transform-origin: left; }
 .caracs span { text-align: right; font-variant-numeric: tabular-nums; }
 
-.choix-circuits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choix-circuits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .carte-circuit { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .carte-circuit .plan { display: block; height: 84px; }
 .carte-circuit .plan svg { width: 100%; height: 100%; }
-.carte-circuit .nom { font-size: 14px; font-weight: 600; line-height: 1.15; }
+.carte-circuit .lieu { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.carte-circuit .nom { font-size: 13px; font-weight: 600; line-height: 1.15; }
 .carte-circuit .infos { font-size: 11px; color: var(--discret); font-variant-numeric: tabular-nums; }
 .carte-piste { fill: none; stroke: #e6e8ec; stroke-linejoin: round; stroke-linecap: round; }
 .carte-circuit:not(.choisi) .carte-piste { stroke: #7e8592; }
