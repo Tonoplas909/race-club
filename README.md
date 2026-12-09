@@ -11,6 +11,8 @@ npm run dev
 
 Puis ouvrir l'adresse affichée (http://localhost:5174 avec la configuration `.claude/launch.json`).
 
+Version en ligne : **https://tonoplas909.github.io/race-club/**. Elle est republiée automatiquement à chaque push sur `main` par `.github/workflows/deploy.yml` (tests, puis compilation, puis publication). Dans les réglages du dépôt, *Pages → Source* doit être sur **GitHub Actions**.
+
 ## Commandes
 
 | Action | Clavier | Manette |

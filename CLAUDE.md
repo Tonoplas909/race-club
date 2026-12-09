@@ -8,6 +8,7 @@
 - Après un changement de circuit : `npx vite-node tools/apercu-circuits.ts` puis ouvrir `apercu-circuits.html` (servi par `npm run dev`) pour voir le tracé.
 - Avant de livrer : `npx vitest run`, `npx tsc --noEmit`, `npm run build`.
 - Version : `package.json` (affichée en bas du menu).
+- Un push sur `main` lance les tests puis publie sur GitHub Pages (https://tonoplas909.github.io/race-club/).
 
 ## Essais dans le navigateur
 
