@@ -1,4 +1,5 @@
 import { CIRCUITS } from './core/track/circuits';
+import { CAMERA_PERSO_DEFAUT, reglagesValides, type ReglagesCamera } from './ui/reglages-camera';
 import { AIDES_DEFAUT, type Aides, type VoitureId } from './core/physics/types';
 
 /** Sauvegarde locale (navigateur) : réglages et records par circuit et par voiture. */
@@ -18,6 +19,8 @@ export interface Sauvegarde {
   circuit: string;
   aides: Aides;
   camera: number;
+  /** réglages de la caméra personnalisée */
+  cameraPerso: ReglagesCamera;
   son: boolean;
   records: { [cle: string]: Record };
 }
@@ -25,7 +28,7 @@ export interface Sauvegarde {
 const CLE = 'race-club:v1';
 
 function defaut(): Sauvegarde {
-  return { voiture: 'gt', circuit: 'autodrome', aides: { ...AIDES_DEFAUT }, camera: 0, son: true, records: {} };
+  return { voiture: 'gt', circuit: 'autodrome', aides: { ...AIDES_DEFAUT }, camera: 0, cameraPerso: { ...CAMERA_PERSO_DEFAUT }, son: true, records: {} };
 }
 
 export function charger(): Sauvegarde {
@@ -35,6 +38,7 @@ export function charger(): Sauvegarde {
     const s = { ...defaut(), ...(JSON.parse(brut) as Partial<Sauvegarde>) };
     // circuit disparu (anciens circuits de la 0.1) : on revient au premier
     if (!CIRCUITS.some((c) => c.id === s.circuit)) s.circuit = CIRCUITS[0].id;
+    s.cameraPerso = reglagesValides(s.cameraPerso);
     return s;
   } catch {
     return defaut();
