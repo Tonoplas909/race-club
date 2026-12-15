@@ -46,7 +46,7 @@ function horsPiste(piste: Piste, x: number, z: number): { libre: number; s: numb
 /** Instances posées au sol : position, angle, échelle (x, y, z), couleur facultative. */
 interface Pose { x: number; z: number; rot: number; sx: number; sy: number; sz: number; couleur?: THREE.Color; y?: number }
 
-function instancier(scene: THREE.Scene, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], poses: Pose[], ombre = true): void {
+function instancier(scene: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], poses: Pose[], ombre = true): void {
   if (!poses.length) return;
   const m = new THREE.InstancedMesh(geo, mat, poses.length);
   const o = new THREE.Object3D();
@@ -95,7 +95,7 @@ function semer(piste: Piste, e: Emprise, r: () => number, nombre: number, pres: 
 
 // ————————————————————————————————————————————— végétation
 
-function pins(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>, teinteBase = 0.3): void {
+function pins(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>, teinteBase = 0.3): void {
   const tronc = new THREE.CylinderGeometry(0.25, 0.35, 2.4, 6);
   tronc.translate(0, 1.2, 0);
   const etages = mergeGeometries([
@@ -112,7 +112,7 @@ function pins(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nom
   instancier(scene, etages, new THREE.MeshLambertMaterial({ color: 0xffffff }), poses);
 }
 
-function feuillus(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>): void {
+function feuillus(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>): void {
   const tronc = new THREE.CylinderGeometry(0.2, 0.3, 3, 6).translate(0, 1.5, 0);
   const houppe = new THREE.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0);
   const pos = semer(piste, e, r, nombre, 5, 300, 300, eau);
@@ -125,7 +125,7 @@ function feuillus(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number,
 }
 
 /** Palmiers : tronc courbe en segments et palmes retombantes. */
-function palmiers(scene: THREE.Scene, poses: Pose[]): void {
+function palmiers(scene: THREE.Object3D, poses: Pose[]): void {
   const segs: THREE.BufferGeometry[] = [];
   let x = 0, y = 0;
   for (let k = 0; k < 6; k++) {
@@ -152,7 +152,7 @@ function palmiers(scene: THREE.Scene, poses: Pose[]): void {
   instancier(scene, couronne, new THREE.MeshLambertMaterial({ color: 0xffffff }), poses.map((p) => ({ ...p, couleur: p.couleur ?? new THREE.Color(0x3f7a2c) })));
 }
 
-function rochers(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number, couleur: number, taille: number, eau: ReturnType<typeof mer>): void {
+function rochers(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number, couleur: number, taille: number, eau: ReturnType<typeof mer>): void {
   const pos = semer(piste, e, r, nombre, 4, 500, 400, eau);
   const base = new THREE.Color(couleur);
   const poses: Pose[] = pos.map((p) => {
@@ -163,7 +163,7 @@ function rochers(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, 
   instancier(scene, new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), poses);
 }
 
-function cactus(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number): void {
+function cactus(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number): void {
   const pieces = [
     new THREE.CylinderGeometry(0.35, 0.4, 4.5, 7).translate(0, 2.25, 0),
     new THREE.CylinderGeometry(0.22, 0.22, 1.2, 6).rotateZ(Math.PI / 2).translate(0.75, 1.8, 0),
@@ -180,7 +180,7 @@ function cactus(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, n
   instancier(scene, geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), poses);
 }
 
-function buissons(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number, couleur: number): void {
+function buissons(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number, couleur: number): void {
   const pos = semer(piste, e, r, nombre, 3, 450, 450, null);
   const base = new THREE.Color(couleur);
   const poses: Pose[] = pos.map((p) => {
@@ -247,7 +247,7 @@ export function placerReliefs(piste: Piste, e: Emprise, r: () => number, p: Para
  * Couronne de reliefs lointains (montagnes, mesas, collines) autour du circuit, en une seule géométrie colorée.
  * `forme` : 'pic' (cône irrégulier, neige au sommet), 'mesa' (table à flancs raides, strates), 'colline' (dôme bas).
  */
-function relief(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, p: ParamRelief, eviter?: (x: number, z: number) => boolean): void {
+function relief(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, p: ParamRelief, eviter?: (x: number, z: number) => boolean): void {
   const forme = p.forme;
   const geos: THREE.BufferGeometry[] = [];
   const cBas = new THREE.Color(p.bas), cHaut = new THREE.Color(p.haut), c = new THREE.Color();
@@ -291,7 +291,7 @@ function relief(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, p
 }
 
 /** Dunes basses autour du circuit (désert). */
-function dunes(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, couleur: number): void {
+function dunes(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, couleur: number): void {
   const pos = semer(piste, e, r, 140, 40, 700, 700, null);
   const poses: Pose[] = pos.map((p) => {
     // la dune s'étire de 1,8 × ech : son bord reste à 5 m au moins des barrières
@@ -323,7 +323,7 @@ function textureFacade(): THREE.Texture {
 }
 
 /** Ville : immeubles serrés derrière les murs, plus hauts loin de la piste ; quai, yachts et palmiers au bord de l'eau. */
-function ville(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, eau: ReturnType<typeof mer>): void {
+function ville(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, eau: ReturnType<typeof mer>): void {
   const facade = new THREE.MeshLambertMaterial({ map: textureFacade() });
   const toit = new THREE.MeshLambertMaterial({ color: 0x77736c });
   const mats = [facade, facade, toit, toit, facade, facade];
@@ -384,7 +384,7 @@ function ville(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, ea
 }
 
 /** Villas blanches à toit de tuiles, éparses sur la côte. */
-function villas(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>): void {
+function villas(scene: THREE.Object3D, piste: Piste, e: Emprise, r: () => number, nombre: number, eau: ReturnType<typeof mer>): void {
   const pos = semer(piste, e, r, nombre, 25, 350, 350, eau);
   const poses: Pose[] = pos.map((p) => {
     const l = 9 + r() * 8;
@@ -396,7 +396,7 @@ function villas(scene: THREE.Scene, piste: Piste, e: Emprise, r: () => number, n
 }
 
 /** Phare rayé rouge et blanc, à l'extérieur du point le plus « haut » du plan. */
-function phare(scene: THREE.Scene, piste: Piste): void {
+function phare(scene: THREE.Object3D, piste: Piste): void {
   let haut = piste.points[0];
   for (const p of piste.points) if (p.z > haut.z) haut = p;
   // côté extérieur : celui qui s'éloigne du centre de la boucle (vers +z)
@@ -434,7 +434,7 @@ function phare(scene: THREE.Scene, piste: Piste): void {
 // ————————————————————————————————————————————— eau
 
 /** Mer : grand plan bleu brillant au-delà du rivage, et plage (côte) ou quai (ville). */
-function ajouterMer(scene: THREE.Scene, e: Emprise, eau: NonNullable<ReturnType<typeof mer>>, plage: boolean): void {
+function ajouterMer(scene: THREE.Object3D, e: Emprise, eau: NonNullable<ReturnType<typeof mer>>, plage: boolean): void {
   const L = 12000;
   const g = new THREE.PlaneGeometry(L, L / 2);
   g.rotateX(-Math.PI / 2);
@@ -459,7 +459,11 @@ function ajouterMer(scene: THREE.Scene, e: Emprise, eau: NonNullable<ReturnType<
 
 // ————————————————————————————————————————————— assemblage
 
-export function ajouterDecor(scene: THREE.Scene, piste: Piste, def: CircuitDef, e: Emprise): void {
+export function ajouterDecor(parent: THREE.Object3D, piste: Piste, def: CircuitDef, e: Emprise): void {
+  // tout le décor sous un même nœud : on peut le retrouver (et le mesurer) d'un bloc
+  const scene = new THREE.Group();
+  scene.name = 'decor';
+  parent.add(scene);
   const amb = def.ambiance;
   const r = rng(def.id.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
   const eau = mer(def, e);
@@ -489,7 +493,8 @@ export function ajouterDecor(scene: THREE.Scene, piste: Piste, def: CircuitDef, 
       relief(scene, piste, e, r, RELIEFS.montagne);
       break;
     case 'cote': {
-      const pos = semer(piste, e, r, Math.round(700 * v), 4, 300, 300, eau);
+      // les palmes s'étalent jusqu'à 6 m du tronc : on les plante à 7 m des barrières
+      const pos = semer(piste, e, r, Math.round(700 * v), 7, 300, 300, eau);
       palmiers(scene, pos.map((p) => { const ech = 0.8 + r() * 0.6; return { x: p.x, z: p.z, rot: r() * 6.28, sx: ech, sy: ech * (0.8 + r() * 0.5), sz: ech, couleur: new THREE.Color().setHSL(0.25 + r() * 0.06, 0.45, 0.28 + r() * 0.08) }; }));
       buissons(scene, piste, e, r, Math.round(500 * v), 0x4f7a34);
       villas(scene, piste, e, r, 70, eau);
